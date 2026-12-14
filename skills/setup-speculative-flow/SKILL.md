@@ -1,6 +1,6 @@
 ---
 name: setup-speculative-flow
-description: Set up speculative execution workflows (autonomous PR review loop and human-gated draft release) in GitHub Actions, PR templates, and AGENTS.md.
+description: Set up speculative execution workflows (human-gated PR review loop and draft release) in GitHub Actions, PR templates, and AGENTS.md.
 disable-model-invocation: true
 ---
 
@@ -8,16 +8,16 @@ disable-model-invocation: true
 
 Configure speculative execution workflows in the repository and document them in `AGENTS.md`.
 
-In a speculative flow, the agent executes, verifies, and self-heals on an isolated side path (a PR branch or a GitHub Release Draft) behind a gate — reducing human involvement to a single decision point:
+In a speculative flow, the agent executes, verifies, and self-heals on an isolated side path (a PR branch or a GitHub Release Draft) behind a human gate — reducing human involvement to reviewing a verified artifact and making the final ship decision:
 
-- **Spec Gate → Autonomous PR Merge** (`pr-review`): Once the human aligns on the design/spec and asks to open a PR, the agent implements it on a branch, writes a high-signal PR report following `.github/PULL_REQUEST_TEMPLATE.md` (goal, unknown unknowns & plan drifts, visual explanation / live evidence), self-heals CI and Codex review findings until the current `HEAD` receives an LGTM (`require-lgtm: true`), and squash-merges automatically.
+- **Autonomous PR Loop → Human Merge Gate** (`pr-review`): Once the human aligns on the design/spec and asks to open a PR, the agent implements it on a branch, writes a high-signal PR report following `.github/PULL_REQUEST_TEMPLATE.md` (goal, unknown unknowns & plan drifts, visual explanation / live evidence), and self-heals CI and Codex review findings until the current `HEAD` receives an LGTM (`require-lgtm: true`), stopping so the human can review the report and merge.
 - **Autonomous Draft → Human Publish Gate** (`draft-release`): When the human asks to release a new version, the agent bumps versions, verifies, tags, and prepares a GitHub Release Draft, stopping so the human can ship by clicking **Publish**.
 
 ## Available Flows
 
 | Flow | Gate | Purpose | Apply When |
 | ---- | ---- | ------- | ---------- |
-| [`pr-review`](references/pr-review.md) | **AI + CI Gate** (`Codex Review Check` with `require-lgtm: true` → auto-merge) | Configures `.github/workflows/codex-review-check.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, and `AGENTS.md` so the agent opens a high-signal PR, self-heals up to 3 rounds until LGTM, and squash-merges | **Default** (all GitHub repositories) |
+| [`pr-review`](references/pr-review.md) | **Human Merge Gate** (`Codex Review Check` with `require-lgtm: true` → human merge) | Configures `.github/workflows/codex-review-check.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, and `AGENTS.md` so the agent opens a high-signal PR, self-heals up to 3 rounds until LGTM, and stops for the maintainer to merge | **Default** (all GitHub repositories) |
 | [`draft-release`](references/draft-release.md) | **Human Publish Gate** (Draft Release → `release.yml`) | When asked to release a new version, agent prepares a verified tag and Draft Release; maintainer clicks **Publish** to trigger CI publishing | Projects that publish packages or release artifacts |
 
 ## Workflow

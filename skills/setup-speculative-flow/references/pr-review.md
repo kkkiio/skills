@@ -1,6 +1,6 @@
-# Flow: Autonomous PR Review (`pr-review`)
+# Flow: Human-Gated PR Review (`pr-review`)
 
-Configure [kkkiio/codex-review-check](https://github.com/kkkiio/codex-review-check) with `require-lgtm: true`, install `.github/PULL_REQUEST_TEMPLATE.md`, and document the speculative PR execution and auto-merge loop in `AGENTS.md`.
+Configure [kkkiio/codex-review-check](https://github.com/kkkiio/codex-review-check) with `require-lgtm: true`, install `.github/PULL_REQUEST_TEMPLATE.md`, and document the speculative PR review loop and human merge handoff in `AGENTS.md`.
 
 ## Steps
 
@@ -53,9 +53,9 @@ Configure [kkkiio/codex-review-check](https://github.com/kkkiio/codex-review-che
       - Wait for checks with `gh pr checks --watch`.
       - If CI or `Codex Review Gate` fails, inspect the failure with `gh run view <run-id> --log-failed`. Fix valid findings (or reply with reasoning and resolve the thread), push, and trigger `@codex review` as instructed until the current `HEAD` receives an LGTM.
       - Update the PR description if fixes introduce new plan drifts or findings worth noting.
-   3. **Auto-merge or escalate**:
-      - Once all checks pass, squash-merge the PR (`gh pr merge --squash --delete-branch`).
-      - Stop and discuss with the maintainer if the review loop does not pass after 3 rounds or a finding requires changing the agreed design/spec.
+   3. **Hand off for human merge (or escalate)**:
+      - Once CI and `Codex Review Gate` pass on the current `HEAD`, stop and share the PR URL with the maintainer to review and merge — do **not** merge the PR yourself.
+      - Stop early and discuss with the maintainer if the review loop does not pass after 3 rounds or a finding requires changing the agreed design/spec.
    ```
 
 4. **Remind the user** (on first-time setup) to ensure Codex code review is enabled for the repository with the **On pull request** trigger.
