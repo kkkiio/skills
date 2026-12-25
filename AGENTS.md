@@ -39,6 +39,7 @@ skills/
 ├── setup-speculative-flow/
 │   ├── SKILL.md
 │   └── references/
+│       ├── PULL_REQUEST_TEMPLATE.md
 │       ├── draft-release.md
 │       ├── mooncakes-example.md
 │       ├── pr-report-example.md

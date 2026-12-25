@@ -7,12 +7,7 @@
 
 Allow readers to keep reading the existing chapter content while a chapter rebuild (`POST /api/chapters/:id/` with `{"force": true}`) is queued or generating, and surface a non-destructive warning banner if the rebuild fails instead of wiping out the previously ready HTML.
 
-## Unknown Unknowns & Plan Drifts
-
-- **Cascade cleanup on outline rebuild**: While testing full document outline rebuilds (`{"outline": true}`), deleting old chapter rows left orphaned chapter job records in `jobs`. Added `ON DELETE CASCADE` on `jobs.chapter_id` in migration `v0003_keep_previous_chapter_html.sql` so outline rebuilds remain atomic.
-- **Anchor map consistency**: Kept the previous chapter's anchor entries active until the new chapter compilation succeeds, avoiding broken cross-chapter links during regeneration.
-
-## Visual Explanation & Live Evidence
+## Logical Walkthrough
 
 ```mermaid
 stateDiagram-v2
@@ -22,8 +17,36 @@ stateDiagram-v2
     generating --> ready: New transcription fails (keeps old html, sets error banner)
 ```
 
-- **PostgreSQL dual-worker crash recovery** (`scripts/check_postgresql.py`): Verified that killing the active worker mid-rebuild leaves the existing `html` intact and allows the second worker to recover the lease and complete replacement.
-- **End-to-end Playwright verification** (`npm test --prefix web` on Chromium & WebKit):
-  - Triggered chapter rebuild on a `ready` chapter → verified previous paragraphs remain visible while the header spinner is active.
-  - Injected a failing `REPAGE_FAUX_SESSION` script on rebuild → verified the warning banner renders above the preserved chapter text and the retry button succeeds on a subsequent attempt.
+1. **Retain existing chapter HTML across rebuild transitions** (`server/migrations/v0003_keep_previous_chapter_html.sql`, `server/db/chapters.py`)
+   Transitioning a `ready` chapter back to `generating` no longer nulls out `chapters.html`. When a worker fails to regenerate a chapter that already has `html`, the status returns to `ready` while recording the failure message in `chapters.last_error`.
+2. **Swap anchor map entries atomically on completion** (`server/services/transcribe.py`, `server/api/chapters.py`)
+   The worker keeps the previous chapter's cross-chapter anchor map active while regeneration is in flight and replaces those entries in the same transaction that commits the newly compiled HTML.
+3. **Render in-flight spinner and non-destructive error banner over preserved content** (`web/src/components/ChapterView.tsx`, `web/src/styles/chapter.css`)
+   When `html` is non-empty, `ChapterView` stays mounted during `generating` with an inline header spinner, and renders a retryable warning banner above the preserved text when `last_error` is present.
+
+## Plan Drifts & Surprises
+
+- **Cascade cleanup on outline rebuild**: While testing full document outline rebuilds (`{"outline": true}`), deleting old chapter rows left orphaned chapter job records in `jobs`. Added `ON DELETE CASCADE` on `jobs.chapter_id` in `v0003_keep_previous_chapter_html.sql` so outline rebuilds remain atomic.
+- **Anchor map consistency**: The initial plan rebuilt anchors at job start, which temporarily broke cross-chapter links while regeneration was still running. Deferred anchor replacement until new chapter compilation succeeds.
+
+## Live Evidence
+
+- **Live API state transition during forced rebuild and simulated worker failure**:
+  ```console
+  $ curl -s -X POST http://127.0.0.1:8000/api/chapters/ch_01/ -d '{"force":true}' | jq '{status, has_html: (.html != null), last_error}'
+  {
+    "status": "generating",
+    "has_html": true,
+    "last_error": null
+  }
+  $ # After worker fails with injected upstream timeout:
+  $ curl -s http://127.0.0.1:8000/api/chapters/ch_01/ | jq '{status, has_html: (.html != null), last_error}'
+  {
+    "status": "ready",
+    "has_html": true,
+    "last_error": "transcription timed out after 30s"
+  }
+  ```
+- **Browser E2E view (warning banner rendered above preserved chapter HTML)**:
+  ![Rebuild failure banner over preserved chapter content](https://github.com/user-attachments/assets/example-rebuild-banner.png)
 ````
