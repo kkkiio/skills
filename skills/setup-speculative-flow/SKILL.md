@@ -10,7 +10,7 @@ Configure speculative execution workflows in the repository and document them in
 
 In a speculative flow, the agent executes, verifies, and self-heals on an isolated side path (a PR branch or a GitHub Release Draft) behind a human gate — reducing human involvement to reviewing a verified artifact and making the final ship decision:
 
-- **Autonomous PR Loop → Human Merge Gate** (`pr-review`): Once the human aligns on the design/spec and asks to open a PR, the agent implements it on a branch, writes a high-signal PR report following `.github/PULL_REQUEST_TEMPLATE.md` (goal, logical walkthrough by intention groups, plan drifts & surprises, live evidence), and self-heals CI and Codex review findings until the current `HEAD` receives an LGTM (`require-lgtm: true`), stopping so the human can review the report and merge.
+- **Autonomous PR Loop → Human Merge Gate** (`pr-review`): Once the human aligns on the design/spec and asks to open a PR, the agent implements it on a branch, writes a high-signal PR report following `.github/PULL_REQUEST_TEMPLATE.md`, and self-heals CI and Codex review findings until the current `HEAD` receives an LGTM (`require-lgtm: true`), stopping so the human can review the report and merge.
 - **Autonomous Draft → Human Publish Gate** (`draft-release`): When the human asks to release a new version, the agent bumps versions, verifies, tags, and prepares a GitHub Release Draft, stopping so the human can ship by clicking **Publish**.
 
 ## Available Flows
